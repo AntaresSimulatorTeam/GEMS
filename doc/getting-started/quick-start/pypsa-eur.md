@@ -19,4 +19,4 @@ The notebook covers these steps:
 
 The whole workflow is also uploaded on Google Colab, so you can use it without installing anything:
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1u1ZczyVc0d6D3DWWbFHfxqqgc9QJAIF0#scrollTo=colab-title)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/AntaresSimulatorTeam/GEMS/blob/main/doc/examples/notebooks/tutorial-two-pypsa-eur/tutorial_pypsa_eur_colab.ipynb)
