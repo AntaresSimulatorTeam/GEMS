@@ -6,7 +6,7 @@ This tutorial runs a [PyPSA-Eur](https://github.com/PyPSA/pypsa-eur) study with 
 
 The conversion workflow can be run locally :
 
-[Download the jupyter notebook](https://github.com/AntaresSimulatorTeam/GEMS/blob/docs/refactor-pypsa-eur-notebook/doc/examples/notebooks/tutorial-two-pypsa-eur/tutorial_pypsa_eur_local.ipynb)
+[Open the jupyter notebook](../../examples/notebooks/tutorial-two-pypsa-eur/tutorial_pypsa_eur_local.ipynb)
 
 The notebook covers these steps:
 
