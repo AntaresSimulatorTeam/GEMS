@@ -26,10 +26,10 @@ jobs:
         with:
           version: 0.13.7
 
-      - name: Set up Python 3.11
+      - name: Set up Python 3.14
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.14'
           check-latest: true
 
       - name: Install doc dependencies
