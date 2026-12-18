@@ -136,6 +136,8 @@ expression: sum_connections(balance_port.flow) = 0
 
 **Mathematical Expression Syntax**  provides convenient time operators to refer to specific time-indexed values or to aggregate over time. These operators apply to time-dependent parameters, variables, or port fields.  Note that time indices are 0-based (typically, 0 = first time step).
 
+A **time shift**, a time index or a time sum with bounds must apply to an expression that depends on time: with `y` time-independent, `y[t-1]`, `y[0]` or `sum(t-1 .. t, y)` is rejected, while `sum(y)` is accepted.
+
 ### **Current time step** `[t]`
 
 This optional suffix denotes the value at the current time index. It is implied by default, meaning if a time-dependent element is used in a time-indexed constraint, there is no need to explicitly write `[t]` – the system assumes the current time step’s value. However, it can be included for clarity.
@@ -151,11 +153,22 @@ In the first expression, `generation[t]` explicitly refers to the generation at 
 
 ### **Explicit index** `[N]`
 
-Using an integer expression *N* in square brackets accesses the value at the *N-th* time step. For instance, `X[5]` refers to the value of time-dependent element *X* at the *6th* time period. The index *N* can itself be an expression involving only scalars and parameters (no variables) that resolves to an integer. This allows flexible indexing; e.g., `X[parameter_idx]` if `parameter_idx` is an integer parameter. This is useful for referring to specific periods (like a particular hour or year) in an equation.
+Using an integer expression *N* in square brackets accesses the value at the *N_th* time step. 
+
+!!! example
+    `X[5]` refers to the value of time-dependent element *X* at the *6th* time period. 
+
+The index *N* may combine numbers and time-independent parameters (declared `time-dependent: false`, see [Parameters](input-files/library.md#parameters)) with `+ - * / ^`, parentheses `( )` and the functions `floor`, `ceil`, `round`, `abs`, `max`, `min`, `expec`, and must evaluate to an integer. Variables, port fields, sums and time operators are not allowed inside time index function.
+
+!!! example
+    `X[parameter_idx]` or `X[ceil(d / 2)]` are correct. 
+    `X[a * (-1)]` is correct, while `X[a * -1]` is wrong.
 
 ### **Relative shift** `[t+N] / [t-N]`
 
-This allows shifting the time index forward or backward by *N* steps. For example, `X[t+1]` is the value of *X* at the next time step, and `X[t-1]` is the previous time step. The offset *N* can be an expression (using scalars and parameters) that evaluates to an integer. Depending on the study time semantics, shifted indices (e.g. `[t+1]` at the last timestep) may wrap around to keep the horizon periodic.
+This allows shifting the time index forward or backward by *N* steps. For example, `X[t+1]` is the value of *X* at the next time step, and `X[t-1]` is the previous time step. 
+
+The offset *N* follows the same rules as an [explicit index](#explicit-index-n), like `X[t - ceil(d / 2)]`. A shifted index that falls outside the block is rounded by default; see [`out-of-bounds-processing`](input-files/optimization-configuration.md#out-of-bounds-processing).
 This is commonly used for cyclic constraints such as storage dynamics.
 
 ```yaml
@@ -176,21 +189,37 @@ Denotes the sum of the time-dependent operand *X* over the entire optimization h
 
 ### **Time summation (range)** `sum(S .. E, X)`
 
-Sums the operand X from time *S* to time *E*.
+Sums the operand *X* from time *S* to time *E*, both included. The operand must depend on time. *S* and *E* follow the rules below.
 
-Here *S* and *E* can be either:
+1. **A bound is relative or absolute, and the two can be mixed.** A relative bound contains *t* (`t`, `t + k`, `t - k`). An absolute bound is an expression without *t*, read as a time index in the block. `sum(0 .. t, X)` mixes both, for a cumulative sum.
+2. **An absolute bound, and the offset `k` of a relative bound `t + k`, follow the rules of an [explicit index](#explicit-index-n).** They evaluate to integers and use only time-independent parameters: `d_min_up` in `sum(t - d_min_up + 1 .. t, nb_starting) <= nb_units_on` needs `time-dependent: false` in the library. When a bound varies per component or per scenario, so do the summed window and the sum.
+3. **A start after the end gives an empty sum.** `sum(S .. E, X)` with *S* > *E* is `0`, whatever the kind of bound. An empty sum reads no time step.
+4. **Out-of-block time steps follow [`out-of-bounds-processing`](input-files/optimization-configuration.md#out-of-bounds-processing)**, for absolute and relative bounds alike. In a block of 168 time steps, `sum(-1 .. 1, X)` sums time steps 167, 0 and 1 in `cyclic` mode; in `drop` mode, the constraint is skipped at every time step.
+5. **The bounds decide whether the sum depends on time** (see [Time-Dependent Constraints vs. Aggregation](#time-dependent-constraints-vs-aggregation)):
+    - absolute `..` absolute: no. The window is the same at every *t*, so `sum(0 .. 2, x) <= 100` is a single constraint.
+    - relative `..` relative: only if the operand does. The window moves with *t* but keeps its length.
+    - mixed: yes. The number of terms changes with *t*.
 
-- A constant or parameter expression that resolves to a time index
-
-- A relative expression involving *t*. For example, `sum(t-3 .. t, X)` would sum *X* from 3 periods ago up to the current period *t*. Both *S* and *E* are evaluated as integers. This form allows moving window calculations (e.g., sum over a rolling horizon up to the current time)
-
-Both forms can be mixed: for example, `sum(0 .. t, X)` is the cumulative sum of *X* up to the current period. The bounds must not contain variables, and the parameters they use must be [time-independent](input-files/library.md#parameters).
+| Expression | Validity |
+|---|---|
+| `sum(t - 1 .. t, x)`, `sum(0 .. 2, x)`, `sum(0 .. t, x)` | Yes |
+| `sum(t - ceil(d / 2) .. t, x)`, with `d` time-independent | Yes |
+| `sum(t - k .. t, x)` or `sum(0 .. k, x)`, with `k` declared time-dependent or omitting the flag | No, even if `k`'s data is constant |
+| `sum(t - 1 .. t, y)`, with `y` time-independent | No, the operand must depend on time |
+| `sum(0 .. y, x)`, with `y` a variable | No |
+| `sum(0 .. d[0], x)` or `sum(0 .. d[t - 1], x)` | No, a bound contains no time operator |
 
 Using these time operators, advanced temporal constraints can be created. For example:
 
 ```yaml
-# Enforce that each period's production <= average of next 3 periods
+# Relative bounds: each period's production <= average of the next 3 periods
 expression: production[t] <= (1/3) * sum(t .. t+3, production)
+
+# Absolute bounds: total production over the first 24 time steps of the block
+expression: sum(0 .. 23, production) <= daily_quota
+
+# Mixed bounds: cumulative production since the start of the block
+expression: sum(0 .. t, production) <= cumulative_cap
 ```
 
 ## Constraints
@@ -214,6 +243,9 @@ If a constraint expression includes any time-indexed element (e.g. a time-depend
 | -----------  | ----------  |
 |`x[t] <= 100`| For each time-step apply constraint|
 |`sum(x) <= 100`| Single constraint over entire time horizon|
+|`sum(0 .. 2, x) <= 100`| Single constraint: absolute bounds give the same window at every *t*|
+|`sum(t - 2 .. t, x) <= 100`| For each time-step apply constraint: the window moves with *t*|
+|`sum(0 .. t, x) <= 100`| For each time-step apply constraint: with mixed bounds, the number of terms changes with *t*|
 
 ## Objective Function
 

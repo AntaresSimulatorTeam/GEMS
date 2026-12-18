@@ -346,11 +346,8 @@ Order does not matter, but each model should appear at most once.
 
 ### `out-of-bounds-processing`
 
-A constraint may refer to a time step other than the current one, through a
-[relative time shift](../syntax.md#relative-shift-tn-t-n) such as `level[t-1]`, or a
-[relative time sum](../syntax.md#time-summation-range-sums-e-x). Near the edges of an
-optimization block, those references point **outside the block**: `level[t-1]` at the first
-time step, `generation[t+1]` at the last one. This section declares what happens then.
+A constraint may refer to a time step other than the current one, through a [time shift](../syntax.md#relative-shift-tn-t-n) such as `level[t-1]`, a [time index](../syntax.md#explicit-index-n) such as `level[d]`, or a [time sum](../syntax.md#time-summation-range-sums-e-x). Those references may point **outside the block**: `level[t-1]` at the first time step, `level[t+1]` at the last one,
+`level[200]` in a block of 168 time steps. This section declares what happens then.
 
 ```yaml
 models:
@@ -366,24 +363,43 @@ models:
 
 | `mode` | Behavior at a boundary |
 |---|---|
-| `cyclic` | The out-of-range index wraps around to the other end of the block: at the first time step, `[t-1]` reads the block's last time step |
-| `drop` | The constraint is not generated for the time steps whose references fall outside the block; it still applies everywhere else |
+| `cyclic` | The out-of-range index wraps around to the other end of the block (time steps are taken modulo the block length): at the first time step, `[t-1]` reads the block's last time step |
+| `drop` | The constraint is not generated where it reads a variable, a parameter or a port field outside the block; it still applies everywhere else |
 
 **`cyclic` is the default**: a constraint not listed here, and a model not listed in `models` at
 all, wraps around. Listing a constraint with `mode: cyclic` is therefore a way of making that
 choice explicit in the file.
 
-Two aspects are worth keeping in mind:
+Four aspects are worth keeping in mind:
 
 - **The boundary is the block's, not the horizon's.** In [`frontal`](#frontal) mode the block is
   the whole horizon, so wrapping links its last time step to its first. In the windowed modes
   each block wraps or drops on its own edges, and `block-overlap` is what lets a sequential block
   reach real history instead of hitting its own boundary.
-- **`drop` removes constraint instances, not the constraint.** Only the affected time steps lose
-  it. It applies per component, since a shift amount may be a parameter with a different value on
-  each component. For that reason, a dropped constraint's shift amounts and time-sum bounds must
-  be constants or parameter references, because a shift that depends on a variable cannot be
-  checked against the block boundary.
+- **`drop` removes constraint instances, not the constraint.** Only the affected time steps lose it. It applies per component and per scenario, since a shift amount, a time index or a time-sum bound may be a parameter with a different value on each component and scenario. Those [amounts](../syntax.md#explicit-index-n) never depend on time or on a variable, so they can always be checked against the block boundary.
+- **In `drop` mode, nothing wraps around the block for that constraint.** The constraint is
+  skipped as soon as it reads out of the block, in its expression or in its `lower-bound` and
+  `upper-bound`, through a relative shift or an absolute index alike. `drop` only applies to the
+  listed constraints: objective contributions, extra outputs and variable bounds always wrap.
+- **A constraint skipped everywhere logs a warning.** This happens for instance with an
+  aggregation: `sum(x[t-1])` reads `x[-1]`, so it is skipped at every time step.
+
+Examples of `drop`, in a block of 168 time steps (`t` from 0 to 167):
+
+| Expression | Skipped |
+|---|---|
+| `x[t-1]`, `sum(t-1 .. t, x)` | at `t = 0` |
+| `p[t-1]`, `(sum_connections(port.field))[t-1]` | at `t = 0` |
+| `x[t + k]`, `x[t - lag]` | where `t + k` or `t - lag` is out of the block, per component and scenario |
+| `x[200]`, `sum(-1 .. 1, x)` | at every time step |
+| `x[d]` | at every time step, for the components and scenarios where `d` is out of the block |
+| `(x[t-1])[t+2]` | at `t = 167`: shifts add up, so it reads `x[t+1]` |
+| `(x[t-1])[0]` | at every time step: it reads `x[-1]` |
+| `sum(x[t-1])`, `expec(x[t + k])` | aggregations read every time step (or scenario): skipped as soon as one read is out of the block |
+
+!!! note "Port field definitions"
+    The definition of a port field (e.g. `port.field = x[t-1]`) is not inspected: a read of
+    `x[-1]` there does not skip the constraint that uses the port field.
 
 Which mode to pick follows from what the constraint means:
 
