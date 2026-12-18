@@ -10,7 +10,7 @@ The conversion workflow can be run locally :
 
 The notebook covers these steps:
 
-1. **Get a PyPSA-Eur network** (France only, 3 days). By default it downloads a pre-generated copy. It can also rebuild the network with Pixi and Snakemake.
+1. **Get a PyPSA-Eur network** (France only, 2 days). By default it downloads a pre-generated copy. It can also rebuild the network with Pixi and Snakemake.
 2. **Convert it to GEMS format** with [PyPSA-to-GEMS-Converter](https://github.com/AntaresSimulatorTeam/PyPSA-to-GEMS-Converter).
 3. **Run the simulation** with [GemsPy](../installation/gemspy-installation.md).
 4. **Analyse the results** and check them against the original PyPSA solution.
