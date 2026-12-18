@@ -176,6 +176,7 @@ nav:
       - Quick Start Examples: examples/quick-start-examples.md
       - Tutorial Notebooks:
           - Unit Commitment with GemsPy: examples/notebooks/tutorial-one-unit-commitment/tutorial-unit-commitment.ipynb
+          - PyPSA-Eur to GEMS with GemsPy: examples/notebooks/tutorial-two-pypsa-eur/tutorial_pypsa_eur_local.ipynb
           - Investment Optimization with GemsPy: examples/notebooks/tutorial-three-investment/tutorial-invest.ipynb
           - Conversion of a Legacy Antares Study: examples/notebooks/tutorial-four-antares-legacy/tutorial-antares-legacy.ipynb
   - Support & Contributing:
