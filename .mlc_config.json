@@ -3,6 +3,7 @@
     { "pattern": "\\.(png|jpg|jpeg|gif|svg|webp|ico|drawio)$" },
     { "pattern": "^http://127\\.0\\.0\\.1" }
   ],
+  "timeout": "20s",
   "retryOn429": true,
   "retryCount": 3,
   "fallbackRetryDelay": "10s",

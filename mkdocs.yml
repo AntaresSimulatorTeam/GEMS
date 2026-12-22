@@ -81,6 +81,9 @@ plugins:
   - mkdocs-jupyter:
       execute: true
       include: ["*.ipynb"]
+      # Colab-only copy of the local PyPSA-Eur notebook: same workflow, already executed by the local one.
+      execute_ignore:
+        - "examples/notebooks/tutorial-two-pypsa-eur/tutorial_pypsa_eur_colab.ipynb"
       allow_errors: false
       include_source: true
       remove_tag_config:
@@ -173,6 +176,7 @@ nav:
       - Quick Start Examples: examples/quick-start-examples.md
       - Tutorial Notebooks:
           - Unit Commitment with GemsPy: examples/notebooks/tutorial-one-unit-commitment/tutorial-unit-commitment.ipynb
+          - PyPSA-Eur to GEMS with GemsPy: examples/notebooks/tutorial-two-pypsa-eur/tutorial_pypsa_eur_local.ipynb
           - Investment Optimization with GemsPy: examples/notebooks/tutorial-three-investment/tutorial-invest.ipynb
           - Conversion of a Legacy Antares Study: examples/notebooks/tutorial-four-antares-legacy/tutorial-antares-legacy.ipynb
   - Support & Contributing:
