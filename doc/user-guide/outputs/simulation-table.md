@@ -32,7 +32,7 @@ from the solved [optimization problem](./optimization-problem-files.md). It esse
 
 ## Storage structure details
 
-The storage types of the files (Parquet types, empty cells in CSV) are described in the [GEMS-ViewsBuilder documentation]().
+The storage types of the files (Parquet types, empty cells in CSV) are described in the [GEMS-ViewsBuilder documentation](https://gems-viewsbuilder.readthedocs.io/en/latest/user-guide/simulation-table/).
 
 For what is specific to each of the main GEMS interpreters, such as the location and names of the files, see their documentation:
 
