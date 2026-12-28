@@ -14,12 +14,12 @@
 
 ## View output files
 
-One [View Configuration file](../input-files/view-config.md) produces one timestamped file per [aggregation pattern](../input-files/view-config.md#aggregation-patterns). Views are written as Parquet or CSV files, in the output directory, and are named `<view_id>--<pattern_id>--<timestamp>.parquet` (or `.csv`), where `<view_id>` is the `id` of the View Configuration file, `<pattern_id>` the `id` of the pattern and `<timestamp>` the UTC time of the run, written `YYYYMMDDTHHMMSS` (e.g. `view_area--hourly--20261027T143000.parquet`). All the files of a run share the same timestamp.
+One [View Configuration file](../input-files/view-config.md) produces one file per [aggregation pattern](../input-files/view-config.md#aggregation-patterns). Views are written as Parquet or CSV files, in the output directory, and are named `<view_id>--<pattern_id>.parquet` (or `.csv`), where `<view_id>` is the `id` of the View Configuration file and `<pattern_id>` the `id` of the pattern (e.g. `view_area--hourly.parquet`).
 
 When several View Configuration files are processed in the same run, each one produces its own files.
 
 ???+ info "CSV files"
-    CSV files use a comma separator and a header row. An empty field is a missing value (e.g. the `scenario_id` of the statistics rows). Booleans are written `true`/`false` and dates in ISO 8601 format (e.g. `2025-01-01T04:00:00.000000`, followed by `+0000` when the calendar dates have a UTC offset). Values containing a comma, such as most `breakdown_properties`, are double-quoted.
+    CSV files use a comma separator and a header row. An empty field is a missing value (e.g. the `scenario_id` of the statistics rows). Booleans are written `true`/`false` and dates in ISO 8601 format (e.g. `2025-01-01T04:00:00.000000`, followed by `+0000` when the calendar dates have a UTC offset). `breakdown_properties` is written as a JSON object string (e.g. `{"technology":"gas","company":null}`). Values containing a comma, such as most `breakdown_properties`, are double-quoted.
 
 ## Columns of Views
 
@@ -30,7 +30,7 @@ When several View Configuration files are processed in the same run, each one pr
 |--------|------|-------------|
 | `metric_id` | String | Identifier of the metric, as defined in the [Catalog file](../input-files/catalog.md#2-metrics-definition). Only the metric `id` is written, without the catalog `id`.|
 | `metric_location` | String | Location of the value: the `id` of a location component, i.e. a component of the location [`taxonomy-category`](../input-files/taxonomy.md) set in the [View Configuration file](../input-files/view-config.md#scope), or the value of an [extra-location](../input-files/view-config.md#scope) property of that component (e.g. `France` for `country: France`).|
-| `breakdown_properties` | String | Values of the [`breakdown`](../input-files/catalog.md#2-metrics-definition) properties of the contributing components, as `(key,value)` pairs (e.g. `{(technology,nuclear),(company,A)}`). A component that does not have the property gets the value `None`. `{}` for a metric without `breakdown`.|
+| `breakdown_properties` | Map | Values of the [`breakdown`](../input-files/catalog.md#2-metrics-definition) properties of the contributing components. In Parquet this is a map of string keys to string values (`Map<String, String>`), with keys in the catalog `breakdown` order. A component that does not have the property gets a `null` value for that key. An empty map (`{}`) is written for a metric without `breakdown`. In CSV the same map is written as a JSON object string (e.g. `{"technology":"nuclear","company":"A"}`).|
 | `view_date` | Datetime | Start of the period, i.e. the date truncated to the `time-granularity` of the pattern (e.g. `2025-01-01 00:00:00` for the year 2025). Weeks start on Monday. When the calendar dates have a UTC offset, dates are in UTC. Empty for outputs that are not time-dependent.|
 | `scenario_id` | Integer | Monte-Carlo scenario index, as in the `scenario_index` column of the [simulation table](simulation-table.md). Empty when `scenario_aggregation` is `true`, and for outputs that are not scenario-dependent.|
 | `metric_value` | Float | Aggregated metric value. When `scenario_aggregation` is `true`, value of the statistic named in `scenario_stat`.|
@@ -49,17 +49,17 @@ Statistics across scenarios are computed on the time-aggregated values: for a ye
 
 These rows are extracts of the Views produced by the [View Configuration file example](../input-files/view-config.md#example), with the [taxonomy](../input-files/taxonomy.md#example) and [catalog](../input-files/catalog.md#example) examples. The system has a single area `area_fr` with the property `country: France`, two nuclear and two gas generators and a load. It is simulated over 30 hourly time steps from `2025-01-01 00:00:00`, with 10 scenarios: the yearly values therefore cover these 30 hours only. Values are rounded, and columns are shown in a fixed order for readability.
 
-Extract of the file `view_area--hourly--<timestamp>` (pattern `hourly`, one value per scenario):
+Extract of the file `view_area--hourly` (pattern `hourly`, one value per scenario). `breakdown_properties` is shown as the CSV JSON object:
 
 | metric_id | metric_location | breakdown_properties | view_date | scenario_id | metric_value | scenario_aggregation | scenario_stat |
 |---|---|---|---|---|---|---|---|
 | PRODUCTION | area_fr | {} | 2025-01-01 04:00:00 | 0 | 437.15 | false | |
 | PRODUCTION | France | {} | 2025-01-01 04:00:00 | 0 | 437.15 | false | |
-| PRODUCTION_BY_TECH_AND_COMPANY | area_fr | {(technology,gas),(company,rhonepower)} | 2025-01-01 04:00:00 | 0 | 0.0 | false | |
-| PRODUCTION_BY_TECH_AND_COMPANY | area_fr | {(technology,nuclear),(company,britishnuke)} | 2025-01-01 04:00:00 | 0 | 187.15 | false | |
-| PRODUCTION_BY_TECH_AND_COMPANY | area_fr | {(technology,nuclear),(company,rhonepower)} | 2025-01-01 04:00:00 | 0 | 250.0 | false | |
+| PRODUCTION_BY_TECH_AND_COMPANY | area_fr | {"technology":"gas","company":"rhonepower"} | 2025-01-01 04:00:00 | 0 | 0.0 | false | |
+| PRODUCTION_BY_TECH_AND_COMPANY | area_fr | {"technology":"nuclear","company":"britishnuke"} | 2025-01-01 04:00:00 | 0 | 187.15 | false | |
+| PRODUCTION_BY_TECH_AND_COMPANY | area_fr | {"technology":"nuclear","company":"rhonepower"} | 2025-01-01 04:00:00 | 0 | 250.0 | false | |
 
-Extract of the file `view_area--yearly_stats--<timestamp>` (pattern `yearly_stats`, statistics across scenarios):
+Extract of the file `view_area--yearly_stats` (pattern `yearly_stats`, statistics across scenarios):
 
 | metric_id | metric_location | breakdown_properties | view_date | scenario_id | metric_value | scenario_aggregation | scenario_stat |
 |---|---|---|---|---|---|---|---|
