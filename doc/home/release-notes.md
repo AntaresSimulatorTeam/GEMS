@@ -7,6 +7,7 @@
 
 * Align time operators and `out-of-bounds-processing` with GemsPy [#369](https://github.com/AntaresSimulatorTeam/GemsPy/pull/369)
 * Document the rules of time sums with bounds: relative, absolute and mixed bounds, empty sums, and whether the sum depends on time ([#267](https://github.com/AntaresSimulatorTeam/GEMS/pull/267))
+* View Configuration: within one view, extra-location values must not collide with a location component `id` or with another extra-location value on the same component ([#300](https://github.com/AntaresSimulatorTeam/GEMS/issues/300))
 
 ## v0.6.0 | *28-10-2026*
 

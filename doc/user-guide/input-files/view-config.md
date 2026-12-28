@@ -1,6 +1,6 @@
 # Views Configuration Files
 
-The **View Configuration file** defines which [Views](../outputs/views.md) to produce and how. It selects the metrics to compute, the locations to aggregate over and the temporal and scenario resolutions of the outputs fit for users ; the **views**.
+The **View Configuration file** defines which [Views](../outputs/views.md) to produce and how. It selects the metrics to compute, the locations to aggregate over and the temporal and scenario resolutions of the outputs fit for user **views**.
 
 > One View Configuration file defines a **[View](../outputs/views.md)**. One output file is produced per [aggregation pattern](#aggregation-patterns).
 >
@@ -26,7 +26,21 @@ The View Configuration file has a single root key `view`. Unknown keys under `vi
 | `id` | String | A unique identifier for the view. It is used in the name of the [output files](../outputs/views.md#view-output-files).|
 | `scope.location.taxonomy-category` | String | The [`taxonomy-category`](taxonomy.md) whose components serve as location objects (e.g. buses or areas). It must be defined in the taxonomy and match the `location.taxonomy-category` of every [catalog](catalog.md) used in `metrics`.|
 | `taxonomy` | String | The `id` of the [taxonomy](taxonomy.md) used by the view. It must match the taxonomy file and the `taxonomy` of every [catalog](catalog.md) used in `metrics`.|
-| `scope.extra-locations` | List | *(Optional)* List of [property](library.md#properties) keys, each given by its `id` (`- id: country`). For each location component having one of these properties, the metric is also computed at the location named by the property value (e.g. all areas with `country: France` also contribute to the location `France`). Location components without the property only contribute to their own location. Location ids and extra-location names share the same names: contributions to the same name are added together, so an extra-location value should not be equal to a location component id, and one location component should not get the same name from two extra-location keys.|
+| `scope.extra-locations` | List | *(Optional)* List of [property](library.md#properties) keys, each given by its `id` (`- id: country`). For each location component having one of these properties, the metric is also computed at the location named by the property value (e.g. all areas with `country: France` also contribute to the location `France`). Location components without the property only contribute to their own location. Several location components may share the same extra-location value for the same key: their contributions are added together under that name. Within one view, location names must not collide: see [Location names must not collide](#location-names-must-not-collide).|
+
+#### Location names must not collide
+
+???+ warning "Location names must not collide"
+    Location component ids and extra-location values are written in the same `metric_location` column of the [Views](../outputs/views.md). If two origins used the same name, their values would be added together and could not be separated afterwards.
+
+    Within one view, these two cases are errors:
+
+    1. An extra-location value is equal to the `id` of a location component. The comparison ignores case, so a component `paris` and the extra-location value `Paris` collide.
+    2. Two extra-location keys on the same location component give the same value, for example `country: France` and `district: France`.
+
+    GEMS ViewsBuilder stops with an error and writes no View file when it finds such a collision. Rename the component or change the property value so that each name has a single origin.
+
+    These names are allowed: several areas with `country: France` all contribute to the extra-location `France`. The same names in two different views are not a collision.
 
 ### Aggregation patterns
 
